@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Question Paper Generator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --secondary-color: #7c3aed;
+        }
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .main-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            margin: 20px auto;
+            max-width: 1200px;
+        }
+        .header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 20px 20px 0 0;
+        }
+        .content {
+            padding: 30px;
+        }
+        .card {
+            border: none;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border-radius: 15px;
+            transition: transform 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 10px;
+        }
+        .btn-primary:hover {
+            opacity: 0.9;
+            transform: scale(1.02);
+        }
+        .form-control, .form-select {
+            border-radius: 10px;
+            padding: 12px 15px;
+        }
+        .chapter-checkbox {
+            padding: 10px 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+        .output-area {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border-radius: 10px;
+            padding: 20px;
+            font-family: 'Consolas', monospace;
+            white-space: pre-wrap;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .progress {
+            height: 25px;
+            border-radius: 15px;
+        }
+        .progress-bar {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+        }
+        .book-item {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .book-item:hover {
+            background: #f0f0ff;
+        }
+        .book-item.selected {
+            background: #e0e7ff;
+            border-color: var(--primary-color);
+        }
+        .spinner-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="spinner-overlay hidden">
+        <div class="text-center text-white">
+            <div class="spinner-border" style="width: 3rem; height: 3rem;" role="status"></div>
+            <p class="mt-3 fs-5" id="loadingText">Processing...</p>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="d-flex align-items-center">
+                <i class="bi bi-file-earmark-text fs-1 me-3"></i>
+                <div>
+                    <h1 class="mb-0">Question Paper Generator</h1>
+                    <p class="mb-0 opacity-75">Generate AI-powered question papers from your educational content</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="row">
+                <!-- Left Column - Upload & Books -->
+                <div class="col-md-4">
+                    <!-- Upload Card -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0"><i class="bi bi-cloud-upload me-2"></i>Upload Book</h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="uploadForm">
+                                <div class="mb-3">
+                                    <label class="form-label">Book Title</label>
+                                    <input type="text" class="form-control" id="bookTitle" placeholder="Enter book title" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">File (PDF or TXT)</label>
+                                    <input type="file" class="form-control" id="bookFile" accept=".pdf,.txt" required>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="bi bi-upload me-2"></i>Upload
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Books List -->
+                    <div class="card">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="bi bi-book me-2"></i>Your Books</h5>
+                            <button class="btn btn-sm btn-outline-primary" onclick="loadBooks()">
+                                <i class="bi bi-arrow-clockwise"></i>
+                            </button>
+                        </div>
+                        <div class="card-body p-0">
+                            <div id="booksList" class="list-group list-group-flush">
+                                <div class="text-center py-4 text-muted">
+                                    <i class="bi bi-inbox fs-1"></i>
+                                    <p>No books uploaded yet</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column - Generation Settings & Output -->
+                <div class="col-md-8">
+                    <!-- Settings Card -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0"><i class="bi bi-gear me-2"></i>Generation Settings</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="noBookSelected" class="text-center py-4 text-muted">
+                                <i class="bi bi-hand-index fs-1"></i>
+                                <p>Select a book from the list to configure generation</p>
+                            </div>
+                            
+                            <div id="settingsForm" class="hidden">
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Selected Book</label>
+                                        <input type="text" class="form-control" id="selectedBookTitle" readonly>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Number of Questions</label>
+                                        <input type="number" class="form-control" id="questionCount" value="10" min="1" max="50">
+                                    </div>
+                                </div>
+
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Difficulty</label>
+                                        <select class="form-select" id="difficulty">
+                                            <option value="easy">Easy</option>
+                                            <option value="medium" selected>Medium</option>
+                                            <option value="hard">Hard</option>
+                                            <option value="mixed">Mixed</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Organization</label>
+                                        <select class="form-select" id="organization">
+                                            <option value="by_difficulty" selected>By Difficulty</option>
+                                            <option value="by_type">By Type</option>
+                                            <option value="by_topic">By Topic</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Question Types</label>
+                                    <div class="d-flex gap-3">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="typeMC" checked>
+                                            <label class="form-check-label" for="typeMC">Multiple Choice</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="typeSA" checked>
+                                            <label class="form-check-label" for="typeSA">Short Answer</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="typeEssay">
+                                            <label class="form-check-label" for="typeEssay">Essay</label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Select Chapters</label>
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="selectAllChapters()">Select All</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="deselectAllChapters()">Deselect All</button>
+                                    </div>
+                                    <div id="chaptersList"></div>
+                                </div>
+
+                                <button class="btn btn-primary btn-lg w-100" onclick="generateQuestions()">
+                                    <i class="bi bi-magic me-2"></i>Generate Question Paper
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Progress -->
+                    <div id="progressCard" class="card mb-4 hidden">
+                        <div class="card-body">
+                            <h6 class="mb-3"><i class="bi bi-hourglass-split me-2"></i>Generating...</h6>
+                            <div class="progress">
+                                <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated" style="width: 0%">0%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Output Card -->
+                    <div id="outputCard" class="card hidden">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="bi bi-file-text me-2"></i>Generated Question Paper</h5>
+                            <div>
+                                <button class="btn btn-sm btn-outline-primary me-2" onclick="copyOutput()">
+                                    <i class="bi bi-clipboard"></i> Copy
+                                </button>
+                                <button class="btn btn-sm btn-primary" onclick="downloadOutput()">
+                                    <i class="bi bi-download"></i> Download
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="row mb-3">
+                                <div class="col-md-4">
+                                    <div class="text-center p-3 bg-light rounded">
+                                        <h3 class="mb-0" id="statQuestions">0</h3>
+                                        <small class="text-muted">Questions</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="text-center p-3 bg-light rounded">
+                                        <h3 class="mb-0" id="statPoints">0</h3>
+                                        <small class="text-muted">Total Points</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="text-center p-3 bg-light rounded">
+                                        <h3 class="mb-0" id="statTime">0s</h3>
+                                        <small class="text-muted">Generation Time</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="outputArea" class="output-area"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API_BASE = '';
+        let selectedBook = null;
+        let generatedContent = '';
+        let generationStartTime = null;
+
+        // Load books on page load
+        document.addEventListener('DOMContentLoaded', loadBooks);
+
+        // Upload form handler
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('bookTitle').value;
+            const file = document.getElementById('bookFile').files[0];
+            
+            if (!file) return alert('Please select a file');
+            
+            showLoading('Uploading book...');
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('title', title);
+            
+            try {
+                const response = await fetch(`${API_BASE}/books/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) throw new Error('Upload failed');
+                
+                const data = await response.json();
+                alert(`Book uploaded successfully! ${data.chapter_count} chapters detected.`);
+                document.getElementById('uploadForm').reset();
+                loadBooks();
+            } catch (error) {
+                alert('Upload failed: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        });
+
+        async function loadBooks() {
+            try {
+                const response = await fetch(`${API_BASE}/books`);
+                const books = await response.json();
+                
+                const listEl = document.getElementById('booksList');
+                
+                if (books.length === 0) {
+                    listEl.innerHTML = `
+                        <div class="text-center py-4 text-muted">
+                            <i class="bi bi-inbox fs-1"></i>
+                            <p>No books uploaded yet</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                listEl.innerHTML = books.map(book => `
+                    <div class="list-group-item book-item ${selectedBook?.id === book.id ? 'selected' : ''}" 
+                         onclick="selectBook('${book.id}', '${book.title}')">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <i class="bi bi-book me-2"></i>
+                                <strong>${book.title}</strong>
+                                <br>
+                                <small class="text-muted">${book.chapter_count} chapters</small>
+                            </div>
+                            <button class="btn btn-sm btn-outline-danger" onclick="event.stopPropagation(); deleteBook('${book.id}')">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Failed to load books:', error);
+            }
+        }
+
+        async function selectBook(bookId, bookTitle) {
+            showLoading('Loading book details...');
+            
+            try {
+                const response = await fetch(`${API_BASE}/books/${bookId}`);
+                const book = await response.json();
+                
+                selectedBook = book;
+                document.getElementById('selectedBookTitle').value = book.title;
+                document.getElementById('noBookSelected').classList.add('hidden');
+                document.getElementById('settingsForm').classList.remove('hidden');
+                
+                // Render chapters
+                const chaptersEl = document.getElementById('chaptersList');
+                chaptersEl.innerHTML = book.chapters.map(ch => `
+                    <div class="chapter-checkbox">
+                        <div class="form-check">
+                            <input class="form-check-input chapter-check" type="checkbox" 
+                                   value="${ch.id}" id="ch_${ch.id}" checked>
+                            <label class="form-check-label" for="ch_${ch.id}">${ch.title}</label>
+                        </div>
+                    </div>
+                `).join('');
+                
+                loadBooks(); // Refresh to show selection
+            } catch (error) {
+                alert('Failed to load book: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function deleteBook(bookId) {
+            if (!confirm('Are you sure you want to delete this book?')) return;
+            
+            try {
+                await fetch(`${API_BASE}/books/${bookId}`, { method: 'DELETE' });
+                if (selectedBook?.id === bookId) {
+                    selectedBook = null;
+                    document.getElementById('noBookSelected').classList.remove('hidden');
+                    document.getElementById('settingsForm').classList.add('hidden');
+                }
+                loadBooks();
+            } catch (error) {
+                alert('Delete failed: ' + error.message);
+            }
+        }
+
+        function selectAllChapters() {
+            document.querySelectorAll('.chapter-check').forEach(cb => cb.checked = true);
+        }
+
+        function deselectAllChapters() {
+            document.querySelectorAll('.chapter-check').forEach(cb => cb.checked = false);
+        }
+
+        async function generateQuestions() {
+            if (!selectedBook) return alert('Please select a book first');
+            
+            const chapterIds = Array.from(document.querySelectorAll('.chapter-check:checked'))
+                .map(cb => cb.value);
+            
+            if (chapterIds.length === 0) return alert('Please select at least one chapter');
+            
+            const questionTypes = [];
+            if (document.getElementById('typeMC').checked) questionTypes.push('multiple_choice');
+            if (document.getElementById('typeSA').checked) questionTypes.push('short_answer');
+            if (document.getElementById('typeEssay').checked) questionTypes.push('essay');
+            
+            if (questionTypes.length === 0) return alert('Please select at least one question type');
+            
+            const request = {
+                book_id: selectedBook.id,
+                chapter_ids: chapterIds,
+                question_count: parseInt(document.getElementById('questionCount').value),
+                difficulty: document.getElementById('difficulty').value,
+                question_types: questionTypes,
+                organization: document.getElementById('organization').value,
+                output_format: 'text'
+            };
+            
+            document.getElementById('progressCard').classList.remove('hidden');
+            document.getElementById('outputCard').classList.add('hidden');
+            generationStartTime = Date.now();
+            
+            // Start async generation
+            try {
+                const startResponse = await fetch(`${API_BASE}/generate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(request)
+                });
+                
+                const job = await startResponse.json();
+                pollJobStatus(job.job_id);
+            } catch (error) {
+                alert('Generation failed: ' + error.message);
+                document.getElementById('progressCard').classList.add('hidden');
+            }
+        }
+
+        async function pollJobStatus(jobId) {
+            try {
+                const response = await fetch(`${API_BASE}/generate/${jobId}`);
+                const job = await response.json();
+                
+                const progress = Math.round(job.progress * 100);
+                document.getElementById('progressBar').style.width = `${progress}%`;
+                document.getElementById('progressBar').textContent = `${progress}%`;
+                
+                if (job.status === 'completed') {
+                    showResults(job.result);
+                } else if (job.status === 'failed') {
+                    alert('Generation failed: ' + job.error);
+                    document.getElementById('progressCard').classList.add('hidden');
+                } else {
+                    setTimeout(() => pollJobStatus(jobId), 1000);
+                }
+            } catch (error) {
+                alert('Error checking status: ' + error.message);
+                document.getElementById('progressCard').classList.add('hidden');
+            }
+        }
+
+        function showResults(result) {
+            const elapsed = ((Date.now() - generationStartTime) / 1000).toFixed(1);
+            
+            document.getElementById('progressCard').classList.add('hidden');
+            document.getElementById('outputCard').classList.remove('hidden');
+            
+            document.getElementById('statQuestions').textContent = result.total_questions;
+            document.getElementById('statPoints').textContent = result.total_points;
+            document.getElementById('statTime').textContent = `${elapsed}s`;
+            
+            generatedContent = result.content;
+            document.getElementById('outputArea').textContent = result.content;
+        }
+
+        function copyOutput() {
+            navigator.clipboard.writeText(generatedContent);
+            alert('Copied to clipboard!');
+        }
+
+        function downloadOutput() {
+            const blob = new Blob([generatedContent], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'question_paper.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function showLoading(text = 'Processing...') {
+            document.getElementById('loadingText').textContent = text;
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+{
+  "family": "question-paper-generator",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "2048",
+  "memory": "4096",
+  "executionRoleArn": "arn:aws:iam::501046919037:role/ecsTaskExecutionRole",
+  "taskRoleArn": "arn:aws:iam::501046919037:role/questionPaperGeneratorRole",
+  "containerDefinitions": [
+    {
+      "name": "api",
+      "image": "501046919037.dkr.ecr.us-east-1.amazonaws.com/question-paper-generator:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 8000,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        {
+          "name": "AWS_REGION",
+          "value": "us-east-1"
+        },
+        {
+          "name": "DATA_PATH",
+          "value": "/app/data/books"
+        },
+        {
+          "name": "S3_BUCKET",
+          "value": "question-paper-generator-books-501046919037"
+        },
+        {
+          "name": "UVICORN_WORKERS",
+          "value": "4"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/question-paper-generator",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ]
+}
